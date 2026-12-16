@@ -194,6 +194,18 @@ export type PagosFacturaApi = { factura: FacturaApi; aplica: boolean; total?: st
 export type GrupoGlobalApi = { forma_pago: string; ordenes: number; total: string; resultado: string; factura: string; error: string };
 export type ResultadoGlobalApi = { mes: string; simulacion: boolean; en_revision_por_reembolso: number; fuera_de_plazo: boolean; grupos: GrupoGlobalApi[] };
 export type FacturaGlobalApi = FacturaApi & { ordenes: number };
+export type UnidadFlotillaApi = {
+  id: string; numero_economico: string; placas: string; tipo_unidad: string; marca_modelo_anio: string; estatus_operativo: string; activo: boolean;
+  operador_id: string | null; poliza_vigencia: string | null; tarjeta_circulacion_vigencia: string | null; bloqueada_por_documentos: boolean;
+};
+export type OperadorFlotillaApi = {
+  id: string; nombre: string; rol: string; activo: boolean; correo: string | null; telefono: string | null; licencia_vigencia: string | null; unidad_id: string | null;
+};
+export type FlotillaApi = { id: string; nombre_comercial: string; razon_social: string; unidades: UnidadFlotillaApi[]; operadores: OperadorFlotillaApi[] };
+export type UnidadCuerpoApi = {
+  numero_economico?: string; placas?: string; tipo_unidad?: string; marca_modelo_anio?: string; poliza_vigencia?: string | null;
+  tarjeta_circulacion_vigencia?: string | null; operador?: string | null; activo?: boolean;
+};
 export type OrganizacionPortalApi = { id: string; nombre: string; tipo: string; dominios_correo: string[]; municipio_jurisdiccion: string; requiere_folio_oficio: boolean; activo: boolean };
 export type SolicitudFacturaApi = { rfc?: string; razon_social: string; codigo_postal: string; regimen_fiscal: string; uso_cfdi: string };
 
@@ -282,6 +294,9 @@ export const apiCentral = {
   cancelarComplemento: (id: string) => peticion<ComplementoApi>(`/complementos/${id}/cancelar/`, { cuerpo: {} }),
   facturasGlobales: (mes: string) => peticion<FacturaGlobalApi[]>(`/central/facturas-globales/?mes=${encodeURIComponent(mes)}`),
   generarFacturaGlobal: (mes: string, simular: boolean) => peticion<ResultadoGlobalApi>("/central/facturas-globales/", { cuerpo: { mes, simular } }),
+  flotillas: () => peticion<FlotillaApi[]>("/central/flotillas/"),
+  crearUnidad: (org: string, d: UnidadCuerpoApi) => peticion<UnidadFlotillaApi>(`/central/flotillas/${org}/unidades/`, { cuerpo: d }),
+  editarUnidad: (id: string, d: UnidadCuerpoApi) => peticion<UnidadFlotillaApi>(`/central/flotillas/unidades/${id}/`, { metodo: "PATCH", cuerpo: d }),
   organizacionesPortal: () => peticion<OrganizacionPortalApi[]>("/central/organizaciones/"),
   dominiosOrganizacion: (id: string, dominios_correo: string[]) =>
     peticion<OrganizacionPortalApi>(`/central/organizaciones/${id}/`, { metodo: "PATCH", cuerpo: { dominios_correo } }),
