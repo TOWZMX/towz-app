@@ -523,6 +523,22 @@ type DatosManiobra = {
   fecha: string; folio: string;
 };
 type Foto = { id: number; url: string; angulo: string };
+/* Borrador de la maniobra: se guarda en el dispositivo por orden para que una recarga o un cierre de la app no pierda lo
+   capturado. Las fotos van en un segundo intento: si no caben en el almacenamiento, se guarda solo el texto y la firma. */
+const llaveBorrador = (ordenId: string) => `towz_borrador_maniobra_${ordenId}`;
+type BorradorManiobra = { datos: DatosManiobra | null; fotos: Foto[]; firma: string | null; nombreFirma: string };
+function leerBorrador(ordenId: string): BorradorManiobra | null {
+  try {
+    const j = JSON.parse(localStorage.getItem(llaveBorrador(ordenId)) || "null");
+    if (!j || typeof j !== "object") return null;
+    return { datos: j.datos ?? null, fotos: Array.isArray(j.fotos) ? j.fotos : [], firma: typeof j.firma === "string" ? j.firma : null, nombreFirma: typeof j.nombreFirma === "string" ? j.nombreFirma : "" };
+  } catch { return null; }
+}
+function guardarBorrador(ordenId: string, b: BorradorManiobra): void {
+  try { localStorage.setItem(llaveBorrador(ordenId), JSON.stringify(b)); return; } catch { /* sin espacio: se intenta sin fotos */ }
+  try { localStorage.setItem(llaveBorrador(ordenId), JSON.stringify({ ...b, fotos: [] })); } catch { /* almacenamiento lleno */ }
+}
+const borrarBorrador = (ordenId: string) => { try { localStorage.removeItem(llaveBorrador(ordenId)); } catch { /* sin acceso */ } };
 /* Secuencia de tomas OBLIGATORIAS: la PRIMERA es PLACAS del vehículo, luego los
    4 lados; de la 6ª en adelante son "Detalles importantes" (extras opcionales) */
 const ANGULOS = ["Placas", "Frontal", "Lateral izquierda", "Trasera", "Lateral derecha"];
@@ -992,7 +1008,18 @@ export default function Home() {
   const kmRestantes = rutaNav ? Math.max(0, (rutaNav.metros * (1 - progreso / 100)) / 1000) : 0;
   const minRestantes = rutaNav ? Math.max(1, Math.ceil((rutaNav.segundos * (1 - progreso / 100)) / 60)) : 0;
 
+  /* Guardado del borrador: solo cuando hay algo capturado (así una recarga no lo pisa antes de restaurarlo) */
+  const ordenIdBorrador = viaje?.ordenId ?? null;
+  const ordenIdRef = useRef<string | null>(null);
+  useEffect(() => { ordenIdRef.current = ordenIdBorrador; }, [ordenIdBorrador]);
+  useEffect(() => {
+    if (!ordenIdBorrador) return;
+    if (!draftManiobra && fotos.length === 0 && !firma) return;
+    guardarBorrador(ordenIdBorrador, { datos: draftManiobra, fotos, firma, nombreFirma });
+  }, [ordenIdBorrador, draftManiobra, fotos, firma, nombreFirma]);
+
   const reiniciarViaje = useCallback(() => {
+    if (ordenIdRef.current) borrarBorrador(ordenIdRef.current); // el servicio terminó, se canceló o se soltó
     setViaje(null); // el siguiente viaje lo asigna TOWZ Central
     setRutaOrigen(null); setRutaServicio(null); setProgreso(0);
     setDraftManiobra(null); setFotos([]); setFirma(null); setNombreFirma(""); setTelemetria([]);
@@ -1063,6 +1090,13 @@ export default function Home() {
       const nombre = (orden as unknown as { cliente_info?: { nombre_pila?: string } }).cliente_info?.nombre_pila ?? "";
       setViaje(viajeDesdeOrden(orden, nombre));
       setRutaOrigen(null); setRutaServicio(null);
+      const borrador = leerBorrador(orden.id);
+      if (borrador) {
+        if (borrador.datos) setDraftManiobra(borrador.datos);
+        if (borrador.fotos.length) setFotos(borrador.fotos);
+        if (borrador.firma) setFirma(borrador.firma);
+        if (borrador.nombreFirma) setNombreFirma(borrador.nombreFirma);
+      }
       irConCrossfade(orden.estatus === "maniobra" ? "maniobra" : orden.estatus === "en_traslado" ? "navDestino" : orden.estatus === "descenso" ? "descenso" : "navOrigen");
     } catch { tokens.borrar(); irConCrossfade("login"); }
   };
