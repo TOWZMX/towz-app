@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { api, ApiError, tokens, EVENTO_SESION_EXPIRADA, hayApi } from "../services/api";
 import type { OrdenApi, TarjetaGuardada, ViajeHistorialApi } from "../services/api";
-import { MapPin, Navigation, Clock, Share2, Star, ChevronLeft, ChevronRight, Truck, CheckCircle2, Crosshair, Search, FileText, Radar, Loader2, Car, Tractor, TrainFront, BadgeCheck, CreditCard, Banknote, Pencil, History, AlertTriangle, X, ClipboardList, Camera, PenLine, UserRound, Mail, Lock, Eye, EyeOff, Building2, Landmark, ShieldCheck, Route as IconoRuta } from "lucide-react";
+import { MapPin, Navigation, Clock, Share2, Star, ChevronLeft, ChevronRight, Truck, CheckCircle2, Crosshair, Search, FileText, Radar, Loader2, Car, Tractor, TrainFront, BadgeCheck, CreditCard, Banknote, Pencil, History, AlertTriangle, X, ClipboardList, Camera, PenLine, UserRound, Mail, Lock, Eye, EyeOff, Building2, Landmark, ShieldCheck, LogOut, Route as IconoRuta } from "lucide-react";
 import MapView from "../components/MapView";
 import type { LatLng } from "../components/MapView";
 import { validarRFC } from "../lib/rfc";
@@ -1955,6 +1955,7 @@ function PerfilUsuario({ rfc, onGuardarRfc, cuenta, onActualizarCuenta, foto, on
   const [conectandoPaypal, setConectandoPaypal] = useState(false);   // ventana web de PayPal
   const [agregandoTarjeta, setAgregandoTarjeta] = useState(false);   // ventana de tarjeta
   const [armarCierre, setArmarCierre] = useState<string | null>(null);     // 1er clic: "Conectada" → "Cerrar Sesión"
+  const [armarSalir, setArmarSalir] = useState(false);                       // botón fijo "Cerrar sesión": 1er toque arma, 2º confirma
   const [confirmarCierre, setConfirmarCierre] = useState<string | null>(null); // 2do clic: confirmación flotante
   // Nombre y foto: cuentas de CORREO (empresas/dependencias) muestran el nombre del
   // contacto responsable capturado en el alta (dato real, no simulación); cuentas
@@ -2358,6 +2359,18 @@ function PerfilUsuario({ rfc, onGuardarRfc, cuenta, onActualizarCuenta, foto, on
         </button>
 
         {hayApi && <BuzonSugerencias />}
+
+        {/* Cerrar sesión: siempre disponible (no depende de las redes sociales que Central
+            haya activado). Se bloquea durante un viaje activo; pide un segundo toque */}
+        <button disabled={viajeActivo}
+          onClick={() => { if (armarSalir) { setArmarSalir(false); onCerrarSesionTotal(); } else setArmarSalir(true); }}
+          className={`w-full h-11 mt-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition border ${
+            viajeActivo ? "bg-neutral-800 border-neutral-700 text-neutral-500 cursor-not-allowed"
+            : armarSalir ? "bg-red-500/15 border-red-500/40 text-red-400"
+            : "bg-neutral-800 border-red-900/50 text-red-400"}`}>
+          <LogOut className="w-4 h-4" /> {armarSalir && !viajeActivo ? "Toca otra vez para cerrar sesión" : "Cerrar sesión"}
+        </button>
+        {viajeActivo && <p className="text-amber-400/90 text-[11px] mt-1 text-center">No puedes cerrar sesión durante un viaje activo.</p>}
 
         {/* Listo del perfil: cierra el perfil y regresa a la interfaz de la app */}
         <button onClick={onClose} className={`${BTN} mt-3 bg-orange-500 text-neutral-950 shadow-lg shadow-orange-500/25`}>Listo</button>
