@@ -150,7 +150,14 @@ export const apiDrive = {
     try { if (refresh) await peticion("/auth/logout/", { cuerpo: { refresh } }); } catch { /* ya expirada */ }
     tokens.borrar();
     ls.del("towz_cola_offline"); // lo pendiente es de la sesión que se cierra; no debe salir con otra cuenta
+  },  /** Derecho de cancelación (LFPDPPP): anonimiza los datos personales de la cuenta y cierra todas sus sesiones. */
+  async eliminarCuenta(confirmacion: string, password: string) {
+    await peticion("/auth/me/", { metodo: "DELETE", cuerpo: { confirmacion, password } });
+    ls.del("towz_push_token");
+    tokens.borrar();
+    ls.del("towz_cola_offline");
   },
+
   misUnidades: () => peticion<UnidadApi[]>("/unidades/mis-unidades/"),
   /* Portal del socio de flotilla (solo lectura): su organización, unidades, operadores y órdenes */
   socioOrganizacion: () => peticion<unknown>("/socio/organizacion/"),

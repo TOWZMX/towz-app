@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { MapPin, Navigation, Star, ChevronDown, ChevronLeft, Wrench, Truck, CheckCircle2, Loader2, Fuel, Eye, EyeOff, Camera, PenLine, UserRound, Mail, Lock, LogOut, Fingerprint, Trash2, Clock, ClipboardList, AlertTriangle, ChevronRight, RotateCcw, ShieldCheck, X, Crosshair, Plus, Minus, XCircle } from "lucide-react";
+import EliminarCuenta from "../components/EliminarCuenta";
 import MapView from "../components/MapView";
 import type { LatLng } from "../components/MapView";
 import { MARCAS, cargarCatalogoServidor, useCatalogoVehiculos, categoriasDe, modelosDe, aniosDe, tipoDetalladoDe, MARCAS_INDUSTRIAL, categoriasIndustrialDe, modelosIndustrialDe, infoIndustrialDe, esCatalogoIndustrial, type TipoGrua } from "../data/vehiculos";
@@ -3205,6 +3206,7 @@ function PerfilConductor({ usuario, unidades, unidadIdx, setUnidadIdx, onCerrar,
         <button onClick={onCerrarSesion} className="w-full h-12 rounded-xl bg-neutral-800 border border-red-900/60 text-red-400 text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition">
           <LogOut className="w-4 h-4" /> Cerrar Sesión
         </button>
+        {hayApi && <EliminarCuenta onEliminada={onCerrarSesion} />}
         <button onClick={onCerrar} className={`${BTN} !h-11 text-sm bg-[#FF6B00] text-neutral-950`}>Cerrar</button>
       </div>
     </div>

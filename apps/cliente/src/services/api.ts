@@ -140,7 +140,13 @@ export const api = {
     if (tp) { try { await peticion("/dispositivos/baja/", { cuerpo: { token: tp } }); } catch { /* sin red o ya no existía */ } ls.del("towz_push_token"); }
     try { if (refresh) await peticion("/auth/logout/", { cuerpo: { refresh } }); } catch { /* ya expirada */ }
     tokens.borrar();
+  },  /** Derecho de cancelación (LFPDPPP): anonimiza los datos personales de la cuenta y cierra todas sus sesiones. */
+  async eliminarCuenta(confirmacion: string, password: string) {
+    await peticion("/auth/me/", { metodo: "DELETE", cuerpo: { confirmacion, password } });
+    ls.del("towz_push_token");
+    tokens.borrar();
   },
+
   /* órdenes */
   cotizar: (d: { tipo_unidad: string; distancia_km: number; metodo_pago: string }) =>
     peticion<{ total_final: string }>("/ordenes/cotizar/", { cuerpo: d }),
