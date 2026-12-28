@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { api, ApiError, tokens, EVENTO_SESION_EXPIRADA, hayApi } from "../services/api";
 import type { OrdenApi, TarjetaGuardada, ViajeHistorialApi } from "../services/api";
 import { MapPin, Navigation, Clock, Share2, Star, ChevronLeft, ChevronRight, Truck, CheckCircle2, Crosshair, Search, FileText, Radar, Loader2, Car, Tractor, TrainFront, BadgeCheck, CreditCard, Banknote, Pencil, History, AlertTriangle, X, ClipboardList, Camera, PenLine, UserRound, Mail, Lock, Eye, EyeOff, Building2, Landmark, ShieldCheck, LogOut, Route as IconoRuta } from "lucide-react";
+import EliminarCuenta from "../components/EliminarCuenta";
 import MapView from "../components/MapView";
 import type { LatLng } from "../components/MapView";
 import { validarRFC } from "../lib/rfc";
@@ -2371,6 +2372,7 @@ function PerfilUsuario({ rfc, onGuardarRfc, cuenta, onActualizarCuenta, foto, on
           <LogOut className="w-4 h-4" /> {armarSalir && !viajeActivo ? "Toca otra vez para cerrar sesión" : "Cerrar sesión"}
         </button>
         {viajeActivo && <p className="text-amber-400/90 text-[11px] mt-1 text-center">No puedes cerrar sesión durante un viaje activo.</p>}
+        {hayApi && <EliminarCuenta deshabilitado={viajeActivo} onEliminada={onCerrarSesionTotal} />}
 
         {/* Listo del perfil: cierra el perfil y regresa a la interfaz de la app */}
         <button onClick={onClose} className={`${BTN} mt-3 bg-orange-500 text-neutral-950 shadow-lg shadow-orange-500/25`}>Listo</button>
