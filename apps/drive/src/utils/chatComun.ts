@@ -158,7 +158,7 @@ export function useChat(miApp: "drive" | "cliente", parId: string, ordenId: stri
   }, [miApp, parId, ordenId]);
 
   /* ===== MODO SERVIDOR (VITE_API_URL + orden real): el chat vive en el backend =====
-     Texto solamente. Se consulta cada 4 s mientras el servicio está en curso y una sola vez
+     Texto o foto. Se consulta cada 4 s mientras el servicio está en curso y una sola vez
      para leer el historial cuando ya terminó. Los avisos "sistema" siguen siendo locales. */
   const servidor = hayApi && !!ordenId;
   const ultimoTs = useRef("");
@@ -174,18 +174,18 @@ export function useChat(miApp: "drive" | "cliente", parId: string, ordenId: stri
     const traer = async () => {
       try {
         const q = ultimoTs.current ? `?despues=${encodeURIComponent(ultimoTs.current)}` : "";
-        const r = await peticion<{ mensajes: { id: string; de: "cliente" | "conductor"; texto: string; ts: string }[] }>(`/ordenes/${ordenId}/chat/${q}`);
+        const r = await peticion<{ mensajes: { id: string; de: "cliente" | "conductor"; texto: string; foto_url?: string; ts: string }[] }>(`/ordenes/${ordenId}/chat/${q}`);
         if (!vivo) return;
         for (const s of r.mensajes) {
           ultimoTs.current = s.ts;
-          const m: ChatMensaje = { de: s.de, texto: s.texto, ts: s.ts };
+          const m: ChatMensaje = { de: s.de, texto: s.texto || undefined, foto: s.foto_url, ts: s.ts };
           const id = idMensaje(m);
           if (idsRef.current.has(id)) continue;
           idsRef.current.add(id);
           setMensajes(prev => [...prev, m].slice(-MAX_MENSAJES));
           if (!primera && s.de === quien && !abiertoRef.current) {
             setNoLeidos(n => n + 1);
-            void notificar(`Mensaje del ${quien}`, s.texto);
+            void notificar(`Mensaje del ${quien}`, s.texto || `El ${quien} te envió una foto`);
           }
         }
         primera = false;
@@ -208,6 +208,26 @@ export function useChat(miApp: "drive" | "cliente", parId: string, ordenId: stri
           : "No se pudo enviar el mensaje. Revisa tu conexión.";
         agregarRef.current({ de: "sistema", texto: aviso, ts: new Date().toISOString() });
       });
+  };
+
+  /* Foto en modo servidor: se sube con propósito "chat" ligada a la orden y luego se envía su dirección */
+  const enviarFotoAlServidor = async (foto: string) => {
+    try {
+      const blob = await (await fetch(foto)).blob();
+      const fd = new FormData();
+      fd.append("archivo", blob, "foto.jpg");
+      fd.append("proposito", "chat");
+      fd.append("orden", String(ordenId));
+      const j = await peticion<{ url: string }>("/archivos/", { formData: fd });
+      await peticion(`/ordenes/${ordenId}/chat/`, { metodo: "POST", cuerpo: { foto_url: j.url } });
+      await traerRef.current();
+    } catch (e) {
+      const codigo = (e as { codigo?: string })?.codigo;
+      const aviso = codigo === "chat_cerrado" ? AVISO_ARCHIVADO
+        : codigo === "demasiados_mensajes" ? "Estás enviando mensajes muy rápido. Espera un momento."
+        : "No se pudo enviar la foto. Revisa tu conexión.";
+      agregarRef.current({ de: "sistema", texto: aviso, ts: new Date().toISOString() });
+    }
   };
 
   const setAbierto = (v: boolean) => { setAbiertoEstado(v); if (v) setNoLeidos(0); };
@@ -234,7 +254,7 @@ export function useChat(miApp: "drive" | "cliente", parId: string, ordenId: stri
   /* Enviar FOTO como dataURL (solo la usa el cliente) */
   const enviarFoto = (foto: string) => {
     if (!activo || !ordenId) return;
-    if (servidor) { agregarRef.current({ de: "sistema", texto: "Por ahora el chat solo admite mensajes de texto.", ts: new Date().toISOString() }); return; }
+    if (servidor) { void enviarFotoAlServidor(foto); return; }
     const ts = new Date().toISOString();
     agregarRef.current({ de, foto, ts });
     void db.chat.enviar({ par_id: parId, orden_id: ordenId, emisor_rol: emisorRol, foto_url: foto })
